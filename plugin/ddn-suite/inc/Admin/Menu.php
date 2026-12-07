@@ -40,6 +40,7 @@ final class Menu {
 		add_action( 'admin_enqueue_scripts', array( $this->radio, 'enqueue' ) );
 		$this->campaigns->register_hooks();
 		$this->radio->register_hooks();
+		$this->readership->register_hooks();
 	}
 
 	public function menu(): void {

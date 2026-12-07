@@ -5,6 +5,22 @@ Versionado conjunto: el tema y `ddn-suite` comparten número de versión.
 
 ## [Sin publicar]
 
+## [0.1.70] — 2026-12-07
+
+### Añadido
+- **Impresiones en Estadísticas** (total, por nota y por autor). Impresión:
+  el titular o la tarjeta de la nota aparece en la pantalla de un
+  visitante. Se registran desde esta versión; no hay histórico anterior.
+- **Informe de lectura por noticia**, para imprimir o guardar como PDF:
+  totales y detalle por día. Se abre desde la tabla del panel, con el
+  buscador por título o desde Entradas → «Informe de lectura».
+
+### Corregido
+- **Las lecturas se contaban en el servidor y el caché de página las
+  ocultaba.** Ahora se registran desde el navegador del lector. Siguen sin
+  contar el personal de redacción ni los robots. Conviene vaciar el caché
+  después de actualizar.
+
 ## [0.1.69] — 2026-11-24
 
 ### Cambiado

@@ -14,6 +14,7 @@ use DateTimeImmutable;
 use DiarioDelNorte\Suite\Analytics\Install\CapabilityInstaller;
 use DiarioDelNorte\Suite\Analytics\ReadershipRepository;
 use DiarioDelNorte\Suite\Analytics\Support\DateRange;
+use DiarioDelNorte\Suite\Support\Db;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -29,9 +30,34 @@ final class ReadershipPage {
 
 	public function __construct( private readonly ReadershipRepository $repo ) {}
 
+	public function register_hooks(): void {
+		add_filter( 'post_row_actions', array( $this, 'row_action' ), 10, 2 );
+	}
+
+	/**
+	 * Enlace «Informe de lectura» en el listado de Entradas.
+	 *
+	 * @param array<string,string> $actions
+	 * @return array<string,string>
+	 */
+	public function row_action( array $actions, \WP_Post $post ): array {
+		if ( 'post' === $post->post_type && 'publish' === $post->post_status && current_user_can( CapabilityInstaller::CAP ) ) {
+			$actions['ddn_report'] = sprintf( '<a href="%s">%s</a>', esc_url( PostReport::url( $post->ID ) ), esc_html__( 'Informe de lectura', 'ddn-suite' ) );
+		}
+
+		return $actions;
+	}
+
 	public function render(): void {
 		if ( ! current_user_can( CapabilityInstaller::CAP ) ) {
 			wp_die( esc_html__( 'Sin permisos suficientes.', 'ddn-suite' ) );
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- informe de solo lectura, protegido por capability.
+		$report_id = isset( $_GET['ddn_post'] ) ? absint( wp_unslash( $_GET['ddn_post'] ) ) : 0;
+		if ( $report_id > 0 ) {
+			( new PostReport( $this->repo ) )->render( $report_id );
+			return;
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- filtro de solo lectura de una pantalla ya protegida por capability.
@@ -79,7 +105,10 @@ final class ReadershipPage {
 		$daily   = $this->repo->daily( $from, $to, $author_id, $role, $in_range );
 
 		$average = $totals['posts'] > 0 ? $totals['views'] / $totals['posts'] : 0;
-		$top     = $authors[0] ?? null;
+
+		$impressions        = $this->repo->totals( $from, $to, $author_id, $role, $in_range, Db::IMPRESSIONS )['views'];
+		$author_impressions = array_column( $this->repo->top_authors( $from, $to, 1000, $role, $in_range, Db::IMPRESSIONS ), 'views', 'author_id' );
+		$top                = $authors[0] ?? null;
 
 		$rank        = 0;
 		$share       = 0.0;
@@ -109,11 +138,17 @@ final class ReadershipPage {
 
 			<?php $this->filters( $from, $to, $today, $author_id, $author_names, $role, $roles, $scope ); ?>
 
+			<?php $this->search_box(); ?>
+
 			<?php if ( 0 === $totals['views'] ) : ?>
 				<div class="notice notice-info inline"><p><?php esc_html_e( 'Todavía no hay lecturas registradas en ese rango.', 'ddn-suite' ); ?></p></div>
 			<?php endif; ?>
 
 			<div class="ddn-stats__cards">
+				<div class="ddn-stats__card">
+					<span><?php echo esc_html( number_format_i18n( $impressions ) ); ?></span>
+					<?php esc_html_e( 'Impresiones', 'ddn-suite' ); ?>
+				</div>
 				<div class="ddn-stats__card">
 					<span><?php echo esc_html( number_format_i18n( $totals['views'] ) ); ?></span>
 					<?php esc_html_e( 'Lecturas', 'ddn-suite' ); ?>
@@ -178,12 +213,14 @@ final class ReadershipPage {
 								<th><?php esc_html_e( 'Nota', 'ddn-suite' ); ?></th>
 								<th><?php esc_html_e( 'Autor', 'ddn-suite' ); ?></th>
 								<th><?php esc_html_e( 'Sección', 'ddn-suite' ); ?></th>
+								<th class="ddn-stats__num"><?php esc_html_e( 'Impresiones', 'ddn-suite' ); ?></th>
 								<th class="ddn-stats__num"><?php esc_html_e( 'Lecturas', 'ddn-suite' ); ?></th>
+								<th></th>
 							</tr>
 						</thead>
 						<tbody>
 							<?php if ( array() === $posts ) : ?>
-								<tr><td colspan="5"><?php esc_html_e( 'Sin datos.', 'ddn-suite' ); ?></td></tr>
+								<tr><td colspan="7"><?php esc_html_e( 'Sin datos.', 'ddn-suite' ); ?></td></tr>
 							<?php endif; ?>
 							<?php foreach ( $posts as $ddn_i => $ddn_post ) : ?>
 								<tr>
@@ -194,7 +231,9 @@ final class ReadershipPage {
 									</td>
 									<td><?php echo esc_html( $ddn_post['author'] ); ?></td>
 									<td><?php echo esc_html( $ddn_post['category'] ); ?></td>
+									<td class="ddn-stats__num"><?php echo esc_html( number_format_i18n( $ddn_post['impressions'] ) ); ?></td>
 									<td class="ddn-stats__num"><strong><?php echo esc_html( number_format_i18n( $ddn_post['views'] ) ); ?></strong></td>
+									<td><a class="button button-small" href="<?php echo esc_url( PostReport::url( $ddn_post['post_id'] ) ); ?>"><?php esc_html_e( 'Informe', 'ddn-suite' ); ?></a></td>
 								</tr>
 							<?php endforeach; ?>
 						</tbody>
@@ -242,13 +281,14 @@ final class ReadershipPage {
 								<th><?php esc_html_e( 'Autor', 'ddn-suite' ); ?></th>
 								<th><?php esc_html_e( 'Tipo', 'ddn-suite' ); ?></th>
 								<th class="ddn-stats__num"><?php esc_html_e( 'Notas', 'ddn-suite' ); ?></th>
+								<th class="ddn-stats__num"><?php esc_html_e( 'Impresiones', 'ddn-suite' ); ?></th>
 								<th class="ddn-stats__num"><?php esc_html_e( 'Lecturas', 'ddn-suite' ); ?></th>
 								<th class="ddn-stats__num"><?php esc_html_e( 'Por nota', 'ddn-suite' ); ?></th>
 							</tr>
 						</thead>
 						<tbody>
 							<?php if ( array() === $authors ) : ?>
-								<tr><td colspan="6"><?php esc_html_e( 'Sin datos.', 'ddn-suite' ); ?></td></tr>
+								<tr><td colspan="7"><?php esc_html_e( 'Sin datos.', 'ddn-suite' ); ?></td></tr>
 							<?php endif; ?>
 							<?php foreach ( array_slice( $authors, 0, self::TOP_AUTHORS ) as $ddn_i => $ddn_author ) : ?>
 								<tr>
@@ -271,6 +311,7 @@ final class ReadershipPage {
 													"><?php echo esc_html( $ddn_author['name'] ); ?></a></td>
 									<td><?php echo esc_html( $ddn_author['role'] ); ?></td>
 									<td class="ddn-stats__num"><?php echo esc_html( number_format_i18n( $ddn_author['posts'] ) ); ?></td>
+									<td class="ddn-stats__num"><?php echo esc_html( number_format_i18n( (int) ( $author_impressions[ $ddn_author['author_id'] ] ?? 0 ) ) ); ?></td>
 									<td class="ddn-stats__num"><strong><?php echo esc_html( number_format_i18n( $ddn_author['views'] ) ); ?></strong></td>
 									<td class="ddn-stats__num"><?php echo esc_html( number_format_i18n( $ddn_author['posts'] > 0 ? $ddn_author['views'] / $ddn_author['posts'] : 0, 1 ) ); ?></td>
 								</tr>
@@ -290,11 +331,49 @@ final class ReadershipPage {
 					<?php esc_html_e( 'Se listan todas las notas publicadas del autor; las lecturas corresponden al rango de fechas elegido (0 = sin lecturas en ese rango).', 'ddn-suite' ); ?>
 					<br>
 				<?php endif; ?>
-				<?php esc_html_e( 'Cuenta las lecturas de visitantes: no incluye al personal de redacción ni a los robots de búsqueda. Solo notas publicadas. Los datos se guardan 400 días y empiezan a acumularse desde que se activó este módulo.', 'ddn-suite' ); ?>
+				<?php esc_html_e( 'Lectura: apertura de la nota. Impresión: la nota apareció en la pantalla de un visitante. No incluye al personal de redacción ni robots. Solo notas publicadas. Los datos se guardan 400 días; las impresiones empiezan a contarse desde esta versión.', 'ddn-suite' ); ?>
 			</p>
 		</div>
 		<?php
 		$this->styles();
+	}
+
+	/** Buscar cualquier noticia por título para generar su informe. */
+	private function search_box(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- búsqueda de solo lectura, protegida por capability.
+		$term = isset( $_GET['ddn_search'] ) ? sanitize_text_field( wp_unslash( $_GET['ddn_search'] ) ) : '';
+		?>
+		<form method="get" class="ddn-stats__search">
+			<input type="hidden" name="page" value="<?php echo esc_attr( self::SLUG ); ?>">
+			<input type="search" name="ddn_search" value="<?php echo esc_attr( $term ); ?>" placeholder="<?php esc_attr_e( 'Título de la noticia…', 'ddn-suite' ); ?>">
+			<?php submit_button( __( 'Buscar noticia para informe', 'ddn-suite' ), 'secondary', '', false ); ?>
+		</form>
+		<?php
+		if ( '' === $term ) {
+			return;
+		}
+
+		$found = get_posts(
+			array(
+				's'           => $term,
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'numberposts' => 15,
+			)
+		);
+		echo '<ul class="ddn-stats__results">';
+		if ( array() === $found ) {
+			echo '<li>' . esc_html__( 'No se encontraron noticias.', 'ddn-suite' ) . '</li>';
+		}
+		foreach ( $found as $post ) {
+			printf(
+				'<li><a href="%s">%s</a> <small>%s</small></li>',
+				esc_url( PostReport::url( $post->ID ) ),
+				esc_html( get_the_title( $post ) ),
+				esc_html( (string) get_the_date( '', $post ) )
+			);
+		}
+		echo '</ul>';
 	}
 
 	/**
@@ -409,6 +488,9 @@ final class ReadershipPage {
 		.ddn-stats__bar:hover{opacity:1}
 		.ddn-stats__tables{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.5rem;align-items:start;margin-bottom:1rem}
 		.ddn-stats__tables h2{margin-top:0}
+		.ddn-stats__search{display:flex;gap:.5rem;margin:0 0 1rem;flex-wrap:wrap}
+		.ddn-stats__search input[type=search]{min-width:min(26rem,100%)}
+		.ddn-stats__results{margin:0 0 1.25rem;padding:.75rem 1rem;background:#fff;border:1px solid #dcdcde}
 		.ddn-stats__who{font-weight:400;color:#bf0202}
 		.ddn-stats__num{text-align:right;white-space:nowrap}
 		@media (max-width:1100px){.ddn-stats__tables{grid-template-columns:1fr}}

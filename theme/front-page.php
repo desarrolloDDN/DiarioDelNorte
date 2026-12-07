@@ -118,7 +118,7 @@ foreach ( array( 'caribe', 'nacion' ) as $ddn_slug ) {
 						$ddn_hero->the_post();
 						$ddn_cat = Format::primary_category();
 						?>
-						<article class="hero-slide<?php echo 0 === $ddn_i ? ' is-active' : ''; ?>"<?php echo 0 === $ddn_i ? '' : ' aria-hidden="true"'; ?>>
+						<article data-ddn-post="<?php the_ID(); ?>" class="hero-slide<?php echo 0 === $ddn_i ? ' is-active' : ''; ?>"<?php echo 0 === $ddn_i ? '' : ' aria-hidden="true"'; ?>>
 							<a class="hero-slide__link" href="<?php the_permalink(); ?>">
 								<?php
 								the_post_thumbnail(
@@ -423,7 +423,7 @@ foreach ( array( 'caribe', 'nacion' ) as $ddn_slug ) {
 					?>
 					<section class="aside-block aside-editorial">
 						<div class="aside-block__head"><?php echo esc_html( $ddn_ed->name ); ?></div>
-						<h3 class="aside-editorial__title"><a class="headline-link" href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
+						<h3 class="aside-editorial__title" data-ddn-post="<?php the_ID(); ?>"><a class="headline-link" href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
 						<?php if ( get_the_excerpt() ) : ?>
 							<p><?php echo esc_html( wp_trim_words( get_the_excerpt(), 32, '…' ) ); ?></p>
 						<?php endif; ?>
@@ -509,7 +509,7 @@ foreach ( array( 'caribe', 'nacion' ) as $ddn_slug ) {
 						while ( $ddn_read->have_posts() ) :
 							$ddn_read->the_post();
 							?>
-							<li><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></li>
+							<li data-ddn-post="<?php the_ID(); ?>"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></li>
 							<?php
 						endwhile;
 						wp_reset_postdata();

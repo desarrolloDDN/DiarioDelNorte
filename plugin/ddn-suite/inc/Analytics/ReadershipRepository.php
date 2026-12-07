@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class ReadershipRepository {
 
 	/** @return array{views:int,posts:int} */
-	public function totals( string $from, string $to, int $author_id = 0, string $role = '', bool $in_range = false ): array {
+	public function totals( string $from, string $to, int $author_id = 0, string $role = '', bool $in_range = false, string $table = Db::PAGEVIEWS ): array {
 		global $wpdb;
 
 		[$role_flag, $cap_key, $role_like]    = $this->role_filter( $role );
@@ -35,7 +35,7 @@ final class ReadershipRepository {
 				   AND ( %s = '' OR EXISTS ( SELECT 1 FROM {$wpdb->usermeta} um WHERE um.user_id = p.post_author AND um.meta_key = %s AND um.meta_value LIKE %s ) )
 				   AND ( %d = 0 OR ( p.post_date >= %s AND p.post_date <= %s ) )
 				 WHERE v.bucket >= %s AND v.bucket <= %s",
-				Db::table( Db::PAGEVIEWS ),
+				Db::table( $table ),
 				$author_id,
 				$author_id,
 				$role_flag,
@@ -57,7 +57,7 @@ final class ReadershipRepository {
 	}
 
 	/**
-	 * @return array<int,array{post_id:int,title:string,author:string,category:string,published:string,views:int,edit_url:string,url:string}>
+	 * @return array<int,array{post_id:int,title:string,author:string,category:string,published:string,views:int,impressions:int,edit_url:string,url:string}>
 	 */
 	public function top_posts( string $from, string $to, int $limit, int $author_id = 0, string $role = '', bool $in_range = false ): array {
 		global $wpdb;
@@ -92,14 +92,14 @@ final class ReadershipRepository {
 			ARRAY_A
 		);
 
-		return $this->rows_to_posts( (array) $rows );
+		return $this->rows_to_posts( (array) $rows, $from, $to );
 	}
 
 	/**
 	 * TODAS las notas publicadas de un autor, de más a menos leídas en el
 	 * rango (las que no tuvieron lecturas salen al final, con 0).
 	 *
-	 * @return array{rows:array<int,array{post_id:int,title:string,author:string,category:string,published:string,views:int,edit_url:string,url:string}>,total:int}
+	 * @return array{rows:array<int,array{post_id:int,title:string,author:string,category:string,published:string,views:int,impressions:int,edit_url:string,url:string}>,total:int}
 	 */
 	public function author_posts( string $from, string $to, int $author_id, int $per_page, int $page, bool $in_range = false ): array {
 		global $wpdb;
@@ -141,16 +141,18 @@ final class ReadershipRepository {
 		);
 
 		return array(
-			'rows'  => $this->rows_to_posts( (array) $rows ),
+			'rows'  => $this->rows_to_posts( (array) $rows, $from, $to ),
 			'total' => $total,
 		);
 	}
 
 	/**
 	 * @param array<int,array<string,mixed>> $rows filas con post_id y views.
-	 * @return array<int,array{post_id:int,title:string,author:string,category:string,published:string,views:int,edit_url:string,url:string}>
+	 * @return array<int,array{post_id:int,title:string,author:string,category:string,published:string,views:int,impressions:int,edit_url:string,url:string}>
 	 */
-	private function rows_to_posts( array $rows ): array {
+	private function rows_to_posts( array $rows, string $from, string $to ): array {
+		$impressions = $this->impressions_for( array_map( static fn ( array $r ): int => (int) $r['post_id'], $rows ), $from, $to );
+
 		$out = array();
 		foreach ( $rows as $row ) {
 			$post_id = (int) $row['post_id'];
@@ -163,14 +165,15 @@ final class ReadershipRepository {
 			$author = get_userdata( (int) $post->post_author );
 
 			$out[] = array(
-				'post_id'   => $post_id,
-				'title'     => get_the_title( $post ),
-				'author'    => $author instanceof WP_User ? $author->display_name : __( '(usuario borrado)', 'ddn-suite' ),
-				'category'  => array() !== $cats ? $cats[0]->name : '',
-				'published' => (string) get_the_date( '', $post ),
-				'views'     => (int) $row['views'],
-				'edit_url'  => (string) get_edit_post_link( $post_id, 'raw' ),
-				'url'       => (string) get_permalink( $post_id ),
+				'post_id'     => $post_id,
+				'title'       => get_the_title( $post ),
+				'author'      => $author instanceof WP_User ? $author->display_name : __( '(usuario borrado)', 'ddn-suite' ),
+				'category'    => array() !== $cats ? $cats[0]->name : '',
+				'published'   => (string) get_the_date( '', $post ),
+				'views'       => (int) $row['views'],
+				'impressions' => $impressions[ $post_id ] ?? 0,
+				'edit_url'    => (string) get_edit_post_link( $post_id, 'raw' ),
+				'url'         => (string) get_permalink( $post_id ),
 			);
 		}
 
@@ -180,7 +183,7 @@ final class ReadershipRepository {
 	/**
 	 * @return array<int,array{author_id:int,name:string,role:string,views:int,posts:int}>
 	 */
-	public function top_authors( string $from, string $to, int $limit, string $role = '', bool $in_range = false ): array {
+	public function top_authors( string $from, string $to, int $limit, string $role = '', bool $in_range = false, string $table = Db::PAGEVIEWS ): array {
 		global $wpdb;
 
 		[$role_flag, $cap_key, $role_like]    = $this->role_filter( $role );
@@ -197,7 +200,7 @@ final class ReadershipRepository {
 				 GROUP BY p.post_author
 				 ORDER BY views DESC
 				 LIMIT %d",
-				Db::table( Db::PAGEVIEWS ),
+				Db::table( $table ),
 				0,
 				0,
 				$role_flag,
@@ -347,5 +350,58 @@ final class ReadershipRepository {
 	 */
 	private function scope_filter( string $from, string $to, bool $in_range ): array {
 		return array( $in_range ? 1 : 0, $from . ' 00:00:00', $to . ' 23:59:59' );
+	}
+
+	/**
+	 * @param int[] $ids
+	 * @return array<int,int> id de nota => impresiones en el rango.
+	 */
+	private function impressions_for( array $ids, string $from, string $to ): array {
+		global $wpdb;
+
+		if ( array() === $ids ) {
+			return array();
+		}
+
+		$marks = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$args  = array_merge( array( Db::table( Db::IMPRESSIONS ) ), $ids, array( $from . ' 00:00:00', $to . ' 23:59:59' ) );
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- un %d por cada ID más tabla y fechas.
+				"SELECT post_id, SUM(hits) AS total FROM %i WHERE post_id IN ({$marks}) AND bucket >= %s AND bucket <= %s GROUP BY post_id", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $marks son solo marcadores %d.
+				$args
+			),
+			ARRAY_A
+		);
+
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ (int) $row['post_id'] ] = (int) $row['total'];
+		}
+
+		return $out;
+	}
+
+	/** @return array<string,int> día => total de una nota en la tabla de contadores indicada. */
+	public function post_daily( int $post_id, string $table, string $from, string $to ): array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT DATE(bucket) AS day, SUM(hits) AS total FROM %i WHERE post_id = %d AND bucket >= %s AND bucket <= %s GROUP BY DATE(bucket)',
+				Db::table( $table ),
+				$post_id,
+				$from . ' 00:00:00',
+				$to . ' 23:59:59'
+			),
+			ARRAY_A
+		);
+
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ (string) $row['day'] ] = (int) $row['total'];
+		}
+
+		return $out;
 	}
 }

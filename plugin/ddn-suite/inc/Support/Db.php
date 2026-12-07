@@ -23,6 +23,7 @@ final class Db {
 	public const SAVED_ARTICLES  = 'ddn_saved_articles';
 	public const READING_HISTORY = 'ddn_reading_history';
 	public const ACTIVITY_LOG    = 'ddn_activity_log';
+	public const IMPRESSIONS     = 'ddn_impressions';
 
 	public static function table( string $name ): string {
 		global $wpdb;

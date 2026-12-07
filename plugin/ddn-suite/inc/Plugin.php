@@ -21,6 +21,7 @@ use DiarioDelNorte\Suite\Analytics\Install\CapabilityInstaller as StatsCapabilit
 use DiarioDelNorte\Suite\Analytics\PageviewRecorder;
 use DiarioDelNorte\Suite\Analytics\PageviewRepository;
 use DiarioDelNorte\Suite\Analytics\ReadershipRepository;
+use DiarioDelNorte\Suite\Analytics\TrackingController;
 use DiarioDelNorte\Suite\Ads\Admin\CampaignsPage;
 use DiarioDelNorte\Suite\Ads\AdblockWall;
 use DiarioDelNorte\Suite\Ads\AdRenderer;
@@ -93,6 +94,7 @@ final class Plugin {
 		( new AdblockWall() )->register();
 
 		( new PageviewRecorder() )->register();
+		( new TrackingController() )->register();
 		( new PageviewRepository() )->register();
 
 		( new EditionPostType() )->register();

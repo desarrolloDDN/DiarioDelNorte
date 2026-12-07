@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<li class="cat-ranked__item">
+<li class="cat-ranked__item" data-ddn-post="<?php the_ID(); ?>">
 	<a class="cat-ranked__link" href="<?php the_permalink(); ?>">
 		<span class="cat-ranked__media">
 			<?php

@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Installer {
 
 	private const OPTION     = 'ddn_suite_db_version';
-	private const DB_VERSION = '9';
+	private const DB_VERSION = '10';
 
 	/** Hook de activación del plugin. */
 	public static function activate(): void {
@@ -71,6 +71,7 @@ final class Installer {
 		$saved_articles  = Db::table( Db::SAVED_ARTICLES );
 		$reading_history = Db::table( Db::READING_HISTORY );
 		$activity_log    = Db::table( Db::ACTIVITY_LOG );
+		$impressions     = Db::table( Db::IMPRESSIONS );
 
 		dbDelta(
 			"CREATE TABLE {$campaigns} (
@@ -185,6 +186,19 @@ final class Installer {
 		if ( ! wp_next_scheduled( 'ddn_suite_prune_activity_log' ) ) {
 			wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', 'ddn_suite_prune_activity_log' );
 		}
+
+		// v10: impresiones por nota y hora; las lecturas pasan a registrarse
+		// desde el navegador. Se anota desde cuándo, para los informes.
+		dbDelta(
+			"CREATE TABLE {$impressions} (
+				post_id BIGINT UNSIGNED NOT NULL,
+				bucket DATETIME NOT NULL,
+				hits INT UNSIGNED NOT NULL DEFAULT 0,
+				PRIMARY KEY  (post_id, bucket),
+				KEY bucket (bucket)
+			) {$charset};"
+		);
+		add_option( 'ddn_stats_browser_since', current_time( 'Y-m-d' ), '', false );
 
 		update_option( self::OPTION, self::DB_VERSION, false );
 	}
