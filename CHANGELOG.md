@@ -5,6 +5,21 @@ Versionado conjunto: el tema y `ddn-suite` comparten número de versión.
 
 ## [Sin publicar]
 
+## [0.1.71] — 2026-12-13
+
+### Añadido
+- **Notificaciones a la app móvil** (DDN Suite → Notificaciones, solo
+  Administrador): se envía una noticia publicada a quienes tengan la app,
+  con historial de envíos. Necesita la clave de una cuenta de servicio de
+  Firebase, que se guarda cifrada.
+- **Adaptación del sitio dentro de la app:** barra inferior (Inicio,
+  Secciones, Impresa, Compartir, Mi cuenta) y apertura de la nota al tocar
+  el aviso. En el navegador la web no cambia. Dentro de la app no se
+  muestra el ingreso con Google o Facebook.
+- **Proyecto de la app para Android y iOS** en `app/` (Capacitor). Aún sin
+  compilar ni publicar en las tiendas. Para abrirlo: `npm install` y
+  `npx cap sync` dentro de `app/`.
+
 ## [0.1.70] — 2026-12-07
 
 ### Añadido

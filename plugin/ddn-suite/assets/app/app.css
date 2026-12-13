@@ -1,0 +1,57 @@
+/* Solo dentro de la app (html.ddn-app, ver app.js). */
+
+/* Google y Facebook no permiten iniciar sesión dentro de una app embebida:
+   se ocultan sus botones y queda el ingreso con correo y contraseña. */
+html.ddn-app .ddn-social-login,
+html.ddn-app .ddn-divider,
+html.ddn-app .subscribe-cta__btn--google,
+html.ddn-app #ddn-adblock-wall { display: none !important; }
+
+html.ddn-app body { padding-bottom: calc(3.6rem + env(safe-area-inset-bottom, 0px)); }
+
+.ddn-app-tabs {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 100000;
+	display: flex;
+	background: #fff;
+	border-top: 1px solid #e4e4e4;
+	padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.ddn-app-tabs button {
+	flex: 1;
+	height: 3.6rem;
+	border: 0;
+	background: none;
+	font: 700 0.72rem "Libre Franklin", system-ui, sans-serif;
+	color: #1a1a1a;
+}
+
+.ddn-app-tabs button:active { color: #bf0202; }
+
+.ddn-app-sheet {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: calc(3.6rem + env(safe-area-inset-bottom, 0px));
+	z-index: 100000;
+	max-height: 60vh;
+	overflow-y: auto;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	background: #bf0202;
+	padding: 0.5rem 1rem;
+}
+
+.ddn-app-sheet[hidden] { display: none; }
+
+.ddn-app-sheet a {
+	padding: 0.8rem 0.25rem;
+	color: #fff;
+	font: 600 0.82rem "Libre Franklin", system-ui, sans-serif;
+	text-transform: uppercase;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}

@@ -1,0 +1,6 @@
+# Claves de Firebase: se copian en cada equipo, no van al repositorio.
+google-services.json
+GoogleService-Info.plist
+
+# Enlaces que genera «npx cap sync» (rutas de cada equipo).
+ios/App/CapApp-SPM/symlinks/

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Diario del Norte</string>
+    <string name="title_activity_main">Diario del Norte</string>
+    <string name="package_name">net.diariodelnorte.app</string>
+    <string name="custom_url_scheme">net.diariodelnorte.app</string>
+</resources>

@@ -1,0 +1,30 @@
+{
+  "appId": "net.diariodelnorte.app",
+  "appName": "Diario del Norte",
+  "webDir": "www",
+  "appendUserAgent": "DDNApp",
+  "server": {
+    "url": "https://diariodelnorte.net",
+    "errorPath": "offline.html"
+  },
+  "plugins": {
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "packageOptions": {
+          "@capacitor-firebase/messaging": {
+            "symlink": true
+          }
+        }
+      }
+    }
+  }
+}
