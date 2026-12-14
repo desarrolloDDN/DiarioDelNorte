@@ -24,6 +24,8 @@ final class Db {
 	public const READING_HISTORY = 'ddn_reading_history';
 	public const ACTIVITY_LOG    = 'ddn_activity_log';
 	public const IMPRESSIONS     = 'ddn_impressions';
+	public const APP_DEVICES     = 'ddn_app_devices';
+	public const APP_OPENS       = 'ddn_app_opens';
 
 	public static function table( string $name ): string {
 		global $wpdb;

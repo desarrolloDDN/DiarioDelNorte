@@ -32,7 +32,7 @@ require $root . 'AccountController.php';
 require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Analytics/Support/DateRange.php';
 require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Media/Support/ConversionRule.php';
 require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Analytics/Support/HitPayload.php';
-foreach ( array( 'ServiceAccount', 'Jwt', 'PushMessage', 'AutoRule' ) as $class ) {
+foreach ( array( 'ServiceAccount', 'Jwt', 'PushMessage', 'AutoRule', 'AppPing' ) as $class ) {
 	require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Push/Support/' . $class . '.php';
 }
 

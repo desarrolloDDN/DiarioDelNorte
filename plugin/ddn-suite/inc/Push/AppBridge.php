@@ -42,6 +42,7 @@ final class AppBridge {
 			'ddnApp',
 			array(
 				'topic'   => PushMessage::TOPIC,
+				'stats'   => rest_url( AppStatsController::ROUTE . AppStatsController::PATH ),
 				'home'    => home_url( '/' ),
 				'edition' => home_url( '/edicion-impresa/' ),
 				'account' => '' !== $account ? $account : home_url( '/' ),

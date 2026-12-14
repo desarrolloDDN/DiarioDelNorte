@@ -37,6 +37,8 @@ use DiarioDelNorte\Suite\Install\Installer;
 use DiarioDelNorte\Suite\Media\UploadConverter;
 use DiarioDelNorte\Suite\Push\Admin\PushPage;
 use DiarioDelNorte\Suite\Push\AppBridge;
+use DiarioDelNorte\Suite\Push\AppStatsController;
+use DiarioDelNorte\Suite\Push\AppStatsRepository;
 use DiarioDelNorte\Suite\Push\AutoSender;
 use DiarioDelNorte\Suite\Push\FcmClient;
 use DiarioDelNorte\Suite\Push\Install\CapabilityInstaller as PushCapabilityInstaller;
@@ -90,6 +92,9 @@ final class Plugin {
 
 		// La app móvil: adaptación del sitio dentro de ella.
 		( new AppBridge() )->register();
+		$app_stats = new AppStatsRepository();
+		$app_stats->register();
+		( new AppStatsController( $app_stats ) )->register();
 
 		// Notificaciones: fuera de is_admin(), porque se publica también por REST y cron.
 		$push_client = new FcmClient();
@@ -130,7 +135,7 @@ final class Plugin {
 			$activity_page  = new ActivityPage( $activity_repo, new AuthorReportRepository() );
 			$stats_page     = new ReadershipPage( new ReadershipRepository() );
 			( new Menu( $calendar_page, $campaigns_page, $radio_page, $activity_page, $stats_page ) )->register();
-			( new PushPage( $push_client, $push_sender ) )->register();
+			( new PushPage( $push_client, $push_sender, $app_stats ) )->register();
 		}
 	}
 }

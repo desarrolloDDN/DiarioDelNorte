@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Installer {
 
 	private const OPTION     = 'ddn_suite_db_version';
-	private const DB_VERSION = '10';
+	private const DB_VERSION = '11';
 
 	/** Hook de activación del plugin. */
 	public static function activate(): void {
@@ -72,6 +72,8 @@ final class Installer {
 		$reading_history = Db::table( Db::READING_HISTORY );
 		$activity_log    = Db::table( Db::ACTIVITY_LOG );
 		$impressions     = Db::table( Db::IMPRESSIONS );
+		$app_devices     = Db::table( Db::APP_DEVICES );
+		$app_opens       = Db::table( Db::APP_OPENS );
 
 		dbDelta(
 			"CREATE TABLE {$campaigns} (
@@ -199,6 +201,28 @@ final class Installer {
 			) {$charset};"
 		);
 		add_option( 'ddn_stats_browser_since', current_time( 'Y-m-d' ), '', false );
+
+		// v11: uso de la app móvil (instalaciones activas y aperturas de avisos).
+		dbDelta(
+			"CREATE TABLE {$app_devices} (
+				device CHAR(64) NOT NULL,
+				platform VARCHAR(10) NOT NULL DEFAULT '',
+				notify TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+				first_seen DATE NOT NULL,
+				last_seen DATE NOT NULL,
+				PRIMARY KEY  (device),
+				KEY last_seen (last_seen)
+			) {$charset};"
+		);
+		dbDelta(
+			"CREATE TABLE {$app_opens} (
+				push_id CHAR(12) NOT NULL,
+				device CHAR(64) NOT NULL,
+				opened_on DATE NOT NULL,
+				PRIMARY KEY  (push_id, device),
+				KEY opened_on (opened_on)
+			) {$charset};"
+		);
 
 		update_option( self::OPTION, self::DB_VERSION, false );
 	}

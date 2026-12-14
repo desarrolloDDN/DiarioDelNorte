@@ -5,6 +5,21 @@ Versionado conjunto: el tema y `ddn-suite` comparten número de versión.
 
 ## [Sin publicar]
 
+## [0.1.74] — 2026-12-14
+
+### Añadido
+- **Notificaciones de la edición impresa**: se puede enviar a mano (también
+  desde «Notificar a la app» en la lista de ediciones) o sola al publicarla,
+  con su propia casilla. Lleva la portada como imagen.
+- **Uso de la app** en DDN Suite → Notificaciones: teléfonos activos (hoy, 7 y
+  30 días), cuántos permiten notificaciones y cuántos abrieron cada envío.
+  Es anónimo: cada instalación se identifica con un código al azar.
+
+### Corregido
+- **App Android**: «Descargar edición en PDF» no hacía nada; ahora abre el
+  navegador. Un enlace externo que falla ya no muestra la pantalla de «sin
+  conexión», y esa pantalla indica la causa del error.
+
 ## [0.1.73] — 2026-12-14
 
 ### Añadido

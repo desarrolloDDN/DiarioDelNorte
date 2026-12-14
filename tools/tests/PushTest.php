@@ -5,6 +5,7 @@
 
 declare(strict_types=1);
 
+use DiarioDelNorte\Suite\Push\Support\AppPing;
 use DiarioDelNorte\Suite\Push\Support\AutoRule;
 use DiarioDelNorte\Suite\Push\Support\Jwt;
 use DiarioDelNorte\Suite\Push\Support\PushMessage;
@@ -71,6 +72,7 @@ ddn_test(
 		ddn_assert( AutoRule::is_new_publication( 'future', 'publish', 'post', '', $now, $now ), 'programada' );
 		ddn_assert( ! AutoRule::is_new_publication( 'publish', 'publish', 'post', '', $now, $now ), 'edición: no' );
 		ddn_assert( ! AutoRule::is_new_publication( 'draft', 'publish', 'page', '', $now, $now ), 'página: no' );
+		ddn_assert( AutoRule::is_new_publication( 'draft', 'publish', 'ddn_edition', '', $now, $now ), 'edición impresa' );
 		ddn_assert( ! AutoRule::is_new_publication( 'draft', 'publish', 'post', 'clave', $now, $now ), 'con contraseña: no' );
 		ddn_assert( ! AutoRule::is_new_publication( 'draft', 'publish', 'post', '', $now - 90000, $now ), 'con fecha antigua: no' );
 	}
@@ -90,5 +92,34 @@ ddn_test(
 		ddn_assert( ! AutoRule::matches( $some, array( 7 ) ), 'otra sección: no' );
 		ddn_assert( AutoRule::matches( AutoRule::settings( array( 'mode' => 'all' ) ), array() ), 'todas' );
 		ddn_assert( ! AutoRule::matches( AutoRule::settings( null ), array( 3 ) ), 'apagado: ninguna' );
+	}
+);
+
+ddn_test(
+	'AutoRule: la edición impresa se activa aparte de las noticias',
+	static function (): void {
+		$only_edition = AutoRule::settings( array( 'mode' => 'off', 'edition' => '1' ) );
+		ddn_assert( AutoRule::enabled( $only_edition, 'ddn_edition' ), 'edición activada' );
+		ddn_assert( ! AutoRule::enabled( $only_edition, 'post' ), 'noticias apagadas' );
+
+		$only_news = AutoRule::settings( array( 'mode' => 'all' ) );
+		ddn_assert( AutoRule::enabled( $only_news, 'post' ), 'noticias activadas' );
+		ddn_assert( ! AutoRule::enabled( $only_news, 'ddn_edition' ), 'edición apagada' );
+		ddn_assert( ! AutoRule::enabled( $only_news, 'page' ), 'página: nunca' );
+	}
+);
+
+ddn_test(
+	'AppPing: solo acepta códigos y envíos bien formados, y no guarda el código',
+	static function (): void {
+		$code = str_repeat( 'ab', 16 );
+		$ok   = AppPing::clean( $code, 'android', 1, '0123456789ab' );
+		ddn_assert( null !== $ok && hash( 'sha256', $code ) === $ok['device'], 'guarda la huella' );
+		ddn_assert( 1 === $ok['notify'] && '0123456789ab' === $ok['open'], 'avisos y apertura' );
+		ddn_assert( '' === AppPing::clean( $code, 'ios', 0, "x' OR 1" )['open'], 'envío raro: se ignora' );
+		ddn_assert( null === AppPing::clean( 'corto', 'ios', 0, '' ), 'código inválido' );
+		ddn_assert( null === AppPing::clean( $code . "\n", 'ios', 0, '' ), 'salto de línea al final' );
+		ddn_assert( null === AppPing::clean( $code, 'windows', 0, '' ), 'plataforma inválida' );
+		ddn_assert( null === AppPing::clean( array( $code ), 'ios', 0, '' ), 'no es texto' );
 	}
 );

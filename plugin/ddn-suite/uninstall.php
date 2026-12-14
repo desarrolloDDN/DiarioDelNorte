@@ -30,7 +30,7 @@ if ( '1' !== (string) get_option( 'ddn_suite_purge' ) ) {
 
 global $wpdb;
 
-foreach ( array( 'ddn_ad_campaigns', 'ddn_ad_events', 'ddn_pageviews', 'ddn_radio_plays' ) as $table ) {
+foreach ( array( 'ddn_ad_campaigns', 'ddn_ad_events', 'ddn_pageviews', 'ddn_radio_plays', 'ddn_app_devices', 'ddn_app_opens' ) as $table ) {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$table}" );
 }

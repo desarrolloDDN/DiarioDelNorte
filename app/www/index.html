@@ -7,14 +7,16 @@
 <style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;font-family:system-ui,sans-serif;text-align:center;background:#fff;color:#1a1a1a}
 h1{font-family:Georgia,serif;font-size:1.5rem}
+pre{margin-top:2rem;white-space:pre-wrap;word-break:break-word;font-size:.7rem;color:#777}
 a{display:inline-block;margin-top:1rem;padding:.8rem 1.4rem;background:#bf0202;color:#fff;text-decoration:none;font-weight:700}
 </style>
 </head>
 <body>
 <div>
 	<h1>Diario del Norte</h1>
-	<p>No hay conexión a internet. Revisa tu red e inténtalo de nuevo.</p>
+	<p>No se pudo cargar la página. Revisa tu conexión e inténtalo de nuevo.</p>
 	<a onclick="if (history.length > 1) { history.back(); return false; }" href="https://diariodelnorte.net">Reintentar</a>
+	<pre id="detalle"></pre>
 </div>
 </body>
 </html>

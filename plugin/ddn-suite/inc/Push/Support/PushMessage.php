@@ -22,7 +22,7 @@ final class PushMessage {
 	private const MAX_BODY  = 180;
 
 	/** @return array<string,mixed> */
-	public static function build( string $title, string $body, string $url, string $image = '' ): array {
+	public static function build( string $title, string $body, string $url, string $image = '', string $push_id = '' ): array {
 		$notification = array(
 			'title' => self::cut( $title, self::MAX_TITLE ),
 			'body'  => self::cut( $body, self::MAX_BODY ),
@@ -35,6 +35,10 @@ final class PushMessage {
 			'android'      => array( 'priority' => 'HIGH' ),
 			'apns'         => array( 'payload' => array( 'aps' => array( 'sound' => 'default' ) ) ),
 		);
+
+		if ( '' !== $push_id ) {
+			$message['data']['push'] = $push_id; // Para contar cuántos la abren.
+		}
 
 		if ( str_starts_with( $image, 'https://' ) ) {
 			$message['notification']['image']                     = $image;

@@ -13,11 +13,52 @@
 		window.location.href = url;
 	}
 
+	// --- Uso de la app (anónimo) ----------------------------------------
+	// Un código al azar por instalación: no identifica a la persona.
+	function deviceId() {
+		var id = window.localStorage.getItem( 'ddnDevice' );
+		if ( ! /^[a-f0-9]{32}$/.test( id || '' ) ) {
+			id = Array.prototype.map.call( window.crypto.getRandomValues( new Uint8Array( 16 ) ), function ( b ) {
+				return ( '0' + b.toString( 16 ) ).slice( -2 );
+			} ).join( '' );
+			window.localStorage.setItem( 'ddnDevice', id );
+		}
+		return id;
+	}
+
+	// sendBeacon llega aunque enseguida se cambie de página.
+	function report( notify, open ) {
+		if ( ! cfg.stats || ! navigator.sendBeacon ) {
+			return false;
+		}
+		var data = {
+			device: deviceId(),
+			platform: window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : '',
+			notify: notify,
+			open: open || ''
+		};
+		return navigator.sendBeacon( cfg.stats, new window.Blob( [ JSON.stringify( data ) ], { type: 'application/json' } ) );
+	}
+
+	// Una vez al día, o antes si cambia el permiso de avisos.
+	function active( notify ) {
+		var mark = new Date().toDateString() + '|' + notify;
+		if ( window.localStorage.getItem( 'ddnPing' ) !== mark && report( notify ) ) {
+			window.localStorage.setItem( 'ddnPing', mark );
+		}
+	}
+
 	// --- Notificaciones -------------------------------------------------
 	// Solo se abren direcciones del propio periódico.
-	function openNews( url ) {
-		if ( url && url.indexOf( cfg.home ) === 0 ) {
-			go( url );
+	function openNews( data ) {
+		if ( ! data ) {
+			return;
+		}
+		if ( data.push ) {
+			report( 1, data.push );
+		}
+		if ( data.url && data.url.indexOf( cfg.home ) === 0 ) {
+			go( data.url );
 		}
 	}
 
@@ -41,7 +82,7 @@
 		box.appendChild( body );
 		box.addEventListener( 'click', function () {
 			box.remove();
-			openNews( note.data && note.data.url );
+			openNews( note.data );
 		} );
 		document.body.appendChild( box );
 		window.setTimeout( function () { box.remove(); }, 8000 );
@@ -50,12 +91,12 @@
 	function notifications() {
 		var messaging = plugins.FirebaseMessaging;
 		if ( ! messaging ) {
+			active( 0 );
 			return;
 		}
 
 		messaging.addListener( 'notificationActionPerformed', function ( event ) {
-			var data = event && event.notification && event.notification.data;
-			openNews( data && data.url );
+			openNews( event && event.notification && event.notification.data );
 		} );
 
 		if ( window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android' ) {
@@ -64,6 +105,10 @@
 			} );
 		}
 
+		messaging.checkPermissions().then( function ( status ) {
+			active( status.receive === 'granted' ? 1 : 0 );
+		} ).catch( function () {} );
+
 		if ( window.sessionStorage.getItem( 'ddnPush' ) ) {
 			return;
 		}
@@ -71,6 +116,7 @@
 			if ( status.receive !== 'granted' ) {
 				return null;
 			}
+			active( 1 );
 			return messaging.getToken().then( function () {
 				return messaging.subscribeToTopic( { topic: cfg.topic } );
 			} ).then( function () {
