@@ -146,23 +146,22 @@ final class PushPage {
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$account = $this->client->account();
-		$groups  = array(
-			__( 'Edición impresa', 'ddn-suite' ) => $this->recent( EditionPostType::TYPE, 7 ),
-			__( 'Noticias', 'ddn-suite' )        => $this->recent( 'post', 30 ),
+		// Noticias y ediciones impresas juntas, en el orden en que se publicaron.
+		$posts = get_posts(
+			array(
+				'post_type'   => array( 'post', EditionPostType::TYPE ),
+				'post_status' => 'publish',
+				'numberposts' => 60,
+			)
 		);
 		// La elegida desde «Notificar a la app» puede no estar entre las recientes.
 		$extra = $selected > 0 ? get_post( $selected ) : null;
-		if ( $extra instanceof WP_Post && $this->sendable( $extra ) ) {
-			$group = EditionPostType::TYPE === $extra->post_type ? array_key_first( $groups ) : array_key_last( $groups );
-			if ( ! in_array( $selected, wp_list_pluck( $groups[ $group ], 'ID' ), true ) ) {
-				array_unshift( $groups[ $group ], $extra );
-			}
+		if ( $extra instanceof WP_Post && $this->sendable( $extra ) && ! in_array( $selected, wp_list_pluck( $posts, 'ID' ), true ) ) {
+			array_unshift( $posts, $extra );
 		}
-		$news     = $groups[ array_key_last( $groups ) ];
-		$selected = $selected > 0 || array() === $news ? $selected : (int) $news[0]->ID;
-		$history  = (array) get_option( Sender::HISTORY, array() );
-		$sent     = array_column( $history, 'post_id' );
-		$opens    = $this->stats->opens( array_values( array_filter( array_column( $history, 'id' ) ) ) );
+		$history = (array) get_option( Sender::HISTORY, array() );
+		$sent    = array_column( $history, 'post_id' );
+		$opens   = $this->stats->opens( array_values( array_filter( array_column( $history, 'id' ) ) ) );
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Notificaciones de la app', 'ddn-suite' ); ?></h1>
@@ -182,16 +181,10 @@ final class PushPage {
 						<tr>
 							<th><label for="ddn-push-post"><?php esc_html_e( 'Qué enviar', 'ddn-suite' ); ?></label></th>
 							<td><select name="post_id" id="ddn-push-post" style="max-width:40rem">
-								<?php foreach ( $groups as $ddn_group => $ddn_posts ) : ?>
-									<?php if ( array() !== $ddn_posts ) : ?>
-										<optgroup label="<?php echo esc_attr( (string) $ddn_group ); ?>">
-											<?php foreach ( $ddn_posts as $ddn_post ) : ?>
-												<option value="<?php echo (int) $ddn_post->ID; ?>" <?php selected( $selected, $ddn_post->ID ); ?>>
-													<?php echo esc_html( ( in_array( $ddn_post->ID, $sent, true ) ? __( '[Ya enviada] ', 'ddn-suite' ) : '' ) . get_the_title( $ddn_post ) ); ?>
-												</option>
-											<?php endforeach; ?>
-										</optgroup>
-									<?php endif; ?>
+								<?php foreach ( $posts as $ddn_post ) : ?>
+									<option value="<?php echo (int) $ddn_post->ID; ?>" <?php selected( $selected, $ddn_post->ID ); ?>>
+										<?php echo esc_html( ( in_array( $ddn_post->ID, $sent, true ) ? __( '[Ya enviada] ', 'ddn-suite' ) : '' ) . get_the_title( $ddn_post ) ); ?>
+									</option>
 								<?php endforeach; ?>
 							</select></td>
 						</tr>
@@ -313,17 +306,6 @@ final class PushPage {
 
 	private function sendable( WP_Post $post ): bool {
 		return in_array( $post->post_type, array( 'post', EditionPostType::TYPE ), true ) && 'publish' === $post->post_status;
-	}
-
-	/** @return array<int,WP_Post> */
-	private function recent( string $type, int $count ): array {
-		return get_posts(
-			array(
-				'post_type'   => $type,
-				'post_status' => 'publish',
-				'numberposts' => $count,
-			)
-		);
 	}
 
 	private function guard(): void {

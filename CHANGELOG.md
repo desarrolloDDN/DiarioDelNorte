@@ -5,6 +5,12 @@ Versionado conjunto: el tema y `ddn-suite` comparten número de versión.
 
 ## [Sin publicar]
 
+## [0.1.75] — 2026-12-14
+
+### Cambiado
+- En «Qué enviar», las ediciones impresas van mezcladas con las noticias, por
+  orden de publicación (las 60 más recientes).
+
 ## [0.1.74] — 2026-12-14
 
 ### Añadido
