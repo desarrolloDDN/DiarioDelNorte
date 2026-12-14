@@ -5,6 +5,15 @@ Versionado conjunto: el tema y `ddn-suite` comparten número de versión.
 
 ## [Sin publicar]
 
+## [0.1.73] — 2026-12-14
+
+### Añadido
+- **Envío automático de notificaciones al publicar** (DDN Suite →
+  Notificaciones), apagado de entrada: todas las noticias o solo las de las
+  secciones marcadas. Sale unos 2 minutos después de publicar; no se repite
+  al editar, ni se envía si la noticia se despublica antes o se marca «No
+  enviar notificación» en su editor.
+
 ## [0.1.72] — 2026-12-14
 
 ### Añadido

@@ -4,3 +4,6 @@ GoogleService-Info.plist
 
 # Enlaces que genera «npx cap sync» (rutas de cada equipo).
 ios/App/CapApp-SPM/symlinks/
+
+# APK de prueba generados en este equipo.
+dist/

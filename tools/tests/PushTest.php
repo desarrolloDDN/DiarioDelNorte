@@ -5,6 +5,7 @@
 
 declare(strict_types=1);
 
+use DiarioDelNorte\Suite\Push\Support\AutoRule;
 use DiarioDelNorte\Suite\Push\Support\Jwt;
 use DiarioDelNorte\Suite\Push\Support\PushMessage;
 use DiarioDelNorte\Suite\Push\Support\ServiceAccount;
@@ -57,5 +58,37 @@ ddn_test(
 		ddn_assert( ! isset( $m['notification']['image'] ) && 'https://x/nota' === $m['data']['url'], 'imagen http descartada' );
 		$m = PushMessage::build( 't', 'b', 'u', 'https://x/i.jpg' )['message'];
 		ddn_assert( 'https://x/i.jpg' === $m['notification']['image'], 'imagen https incluida' );
+	}
+);
+
+ddn_test(
+	'AutoRule: apagado si no hay ajuste, y solo anuncia publicaciones nuevas',
+	static function (): void {
+		ddn_assert( 'off' === AutoRule::settings( false )['mode'], 'sin ajuste: apagado' );
+		ddn_assert( 'off' === AutoRule::settings( array( 'mode' => 'x' ) )['mode'], 'valor raro: apagado' );
+		$now = 1000000;
+		ddn_assert( AutoRule::is_new_publication( 'draft', 'publish', 'post', '', $now, $now ), 'borrador publicado' );
+		ddn_assert( AutoRule::is_new_publication( 'future', 'publish', 'post', '', $now, $now ), 'programada' );
+		ddn_assert( ! AutoRule::is_new_publication( 'publish', 'publish', 'post', '', $now, $now ), 'edición: no' );
+		ddn_assert( ! AutoRule::is_new_publication( 'draft', 'publish', 'page', '', $now, $now ), 'página: no' );
+		ddn_assert( ! AutoRule::is_new_publication( 'draft', 'publish', 'post', 'clave', $now, $now ), 'con contraseña: no' );
+		ddn_assert( ! AutoRule::is_new_publication( 'draft', 'publish', 'post', '', $now - 90000, $now ), 'con fecha antigua: no' );
+	}
+);
+
+ddn_test(
+	'AutoRule: filtra por sección',
+	static function (): void {
+		$some = AutoRule::settings(
+			array(
+				'mode'       => 'categories',
+				'categories' => array( '3', '3', '0' ),
+			)
+		);
+		ddn_assert( array( 3 ) === $some['categories'], 'limpia los ids' );
+		ddn_assert( AutoRule::matches( $some, array( 7, 3 ) ), 'sección marcada' );
+		ddn_assert( ! AutoRule::matches( $some, array( 7 ) ), 'otra sección: no' );
+		ddn_assert( AutoRule::matches( AutoRule::settings( array( 'mode' => 'all' ) ), array() ), 'todas' );
+		ddn_assert( ! AutoRule::matches( AutoRule::settings( null ), array( 3 ) ), 'apagado: ninguna' );
 	}
 );

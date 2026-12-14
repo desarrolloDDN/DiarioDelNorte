@@ -1,7 +1,7 @@
 <?php
 /**
  * Página «Notificaciones» del menú DDN Suite: enviar una noticia a la app,
- * ver el historial y guardar la clave de Firebase.
+ * configurar el envío automático, ver el historial y guardar la clave.
  *
  * @package DiarioDelNorte\Suite
  */
@@ -11,9 +11,11 @@ declare(strict_types=1);
 namespace DiarioDelNorte\Suite\Push\Admin;
 
 use DiarioDelNorte\Suite\Calendar\Admin\CalendarPage;
+use DiarioDelNorte\Suite\Push\AutoSender;
 use DiarioDelNorte\Suite\Push\FcmClient;
 use DiarioDelNorte\Suite\Push\Install\CapabilityInstaller;
-use DiarioDelNorte\Suite\Push\Support\PushMessage;
+use DiarioDelNorte\Suite\Push\Sender;
+use DiarioDelNorte\Suite\Push\Support\AutoRule;
 use WP_Post;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -26,15 +28,16 @@ final class PushPage {
 
 	private const ACTION_SEND = 'ddn_push_send';
 	private const ACTION_KEY  = 'ddn_push_key';
+	private const ACTION_AUTO = 'ddn_push_auto';
 	private const NONCE       = 'ddn_push';
-	private const HISTORY     = 'ddn_push_history';
 
-	public function __construct( private readonly FcmClient $client ) {}
+	public function __construct( private readonly FcmClient $client, private readonly Sender $sender ) {}
 
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'menu' ), 20 );
 		add_action( 'admin_post_' . self::ACTION_SEND, array( $this, 'handle_send' ) );
 		add_action( 'admin_post_' . self::ACTION_KEY, array( $this, 'handle_key' ) );
+		add_action( 'admin_post_' . self::ACTION_AUTO, array( $this, 'handle_auto' ) );
 		add_filter( 'post_row_actions', array( $this, 'row_action' ), 10, 2 );
 	}
 
@@ -77,29 +80,32 @@ final class PushPage {
 
 		$title = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
 		$body  = isset( $_POST['body'] ) ? sanitize_text_field( wp_unslash( $_POST['body'] ) ) : '';
-		$title = '' !== $title ? $title : html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
-		$body  = '' !== $body ? $body : html_entity_decode( wp_strip_all_tags( get_the_excerpt( $post ) ), ENT_QUOTES, 'UTF-8' );
 
-		$result = $this->client->send(
-			PushMessage::build( $title, $body, (string) get_permalink( $post ), (string) get_the_post_thumbnail_url( $post, 'ddn-card' ) )
-		);
+		$result = $this->sender->send( $post, $title, $body, wp_get_current_user()->display_name );
 		if ( is_wp_error( $result ) ) {
 			$this->back( $result->get_error_message(), false );
 		}
 
-		$history = (array) get_option( self::HISTORY, array() );
-		array_unshift(
-			$history,
+		$this->back( __( 'Notificación enviada.', 'ddn-suite' ), true );
+	}
+
+	public function handle_auto(): void {
+		check_admin_referer( self::NONCE );
+		$this->guard();
+
+		$settings = AutoRule::settings(
 			array(
-				'post_id' => $post_id,
-				'title'   => $title,
-				'at'      => current_time( 'mysql' ),
-				'by'      => wp_get_current_user()->display_name,
+				'mode'       => isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : '',
+				'categories' => isset( $_POST['categories'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['categories'] ) ) : array(),
 			)
 		);
-		update_option( self::HISTORY, array_slice( $history, 0, 50 ), false );
+		if ( AutoRule::CATEGORIES === $settings['mode'] && array() === $settings['categories'] ) {
+			$this->back( __( 'Marca al menos una sección.', 'ddn-suite' ), false );
+		}
 
-		$this->back( __( 'Notificación enviada.', 'ddn-suite' ), true );
+		update_option( AutoSender::OPTION, $settings, false );
+
+		$this->back( __( 'Envío automático guardado.', 'ddn-suite' ), true );
 	}
 
 	public function handle_key(): void {
@@ -146,7 +152,7 @@ final class PushPage {
 				array_unshift( $posts, $extra );
 			}
 		}
-		$history = (array) get_option( self::HISTORY, array() );
+		$history = (array) get_option( Sender::HISTORY, array() );
 		$sent    = array_column( $history, 'post_id' );
 		?>
 		<div class="wrap">
@@ -184,6 +190,8 @@ final class PushPage {
 					<?php submit_button( __( 'Enviar notificación', 'ddn-suite' ) ); ?>
 				</form>
 
+				<?php $this->render_auto(); ?>
+
 				<h2><?php esc_html_e( 'Enviadas', 'ddn-suite' ); ?></h2>
 				<table class="widefat striped" style="max-width:60rem">
 					<thead><tr><th><?php esc_html_e( 'Fecha', 'ddn-suite' ); ?></th><th><?php esc_html_e( 'Título', 'ddn-suite' ); ?></th><th><?php esc_html_e( 'Envió', 'ddn-suite' ); ?></th></tr></thead>
@@ -216,6 +224,32 @@ final class PushPage {
 				</p>
 			</form>
 		</div>
+		<?php
+	}
+
+	private function render_auto(): void {
+		$settings = AutoRule::settings( get_option( AutoSender::OPTION ) );
+		$modes    = array(
+			AutoRule::OFF        => __( 'Desactivado: solo envío manual', 'ddn-suite' ),
+			AutoRule::ALL        => __( 'Todas las noticias que se publiquen', 'ddn-suite' ),
+			AutoRule::CATEGORIES => __( 'Solo las de las secciones marcadas abajo', 'ddn-suite' ),
+		);
+		?>
+		<h2><?php esc_html_e( 'Envío automático al publicar', 'ddn-suite' ); ?></h2>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( self::NONCE ); ?>
+			<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION_AUTO ); ?>">
+			<?php foreach ( $modes as $ddn_mode => $ddn_label ) : ?>
+				<p><label><input type="radio" name="mode" value="<?php echo esc_attr( $ddn_mode ); ?>" <?php checked( $settings['mode'], $ddn_mode ); ?>> <?php echo esc_html( $ddn_label ); ?></label></p>
+			<?php endforeach; ?>
+			<div style="max-width:60rem;max-height:14rem;overflow:auto;columns:14rem;background:#fff;border:1px solid #c3c4c7;padding:0.75rem">
+				<?php foreach ( get_categories( array( 'hide_empty' => false ) ) as $ddn_category ) : ?>
+					<label style="display:block"><input type="checkbox" name="categories[]" value="<?php echo (int) $ddn_category->term_id; ?>" <?php checked( in_array( (int) $ddn_category->term_id, $settings['categories'], true ) ); ?>> <?php echo esc_html( $ddn_category->name ); ?></label>
+				<?php endforeach; ?>
+			</div>
+			<p class="description"><?php esc_html_e( 'Se envía unos 2 minutos después de publicar; si la despublicas antes, no sale. Editar una noticia ya publicada no la envía de nuevo. En el editor de cada noticia puedes marcar que no se notifique.', 'ddn-suite' ); ?></p>
+			<?php submit_button( __( 'Guardar envío automático', 'ddn-suite' ), 'secondary' ); ?>
+		</form>
 		<?php
 	}
 
