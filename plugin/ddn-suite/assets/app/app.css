@@ -55,3 +55,28 @@ html.ddn-app body { padding-bottom: calc(3.6rem + env(safe-area-inset-bottom, 0p
 	text-transform: uppercase;
 	border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
+
+/* El reproductor de radio va anclado abajo: se sube para que la barra no lo tape. */
+html.ddn-app .ddn-radio { bottom: calc(3.6rem + 12px + env(safe-area-inset-bottom, 0px)); }
+
+/* Aviso de una noticia que llega con la app abierta (Android). */
+.ddn-app-notice {
+	position: fixed;
+	top: calc(0.6rem + env(safe-area-inset-top, 0px));
+	left: 0.6rem;
+	right: 0.6rem;
+	z-index: 100001;
+	display: block;
+	padding: 0.8rem 1rem;
+	border: 0;
+	border-left: 4px solid #bf0202;
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+	text-align: left;
+	font: 0.82rem/1.35 "Libre Franklin", system-ui, sans-serif;
+	color: #1a1a1a;
+}
+
+.ddn-app-notice strong,
+.ddn-app-notice span { display: block; }

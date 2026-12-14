@@ -14,6 +14,39 @@
 	}
 
 	// --- Notificaciones -------------------------------------------------
+	// Solo se abren direcciones del propio periódico.
+	function openNews( url ) {
+		if ( url && url.indexOf( cfg.home ) === 0 ) {
+			go( url );
+		}
+	}
+
+	// Android no muestra el aviso con la app abierta (iPhone sí): se pinta aquí.
+	function banner( note ) {
+		if ( ! note || ! note.title ) {
+			return;
+		}
+		var old = document.querySelector( '.ddn-app-notice' );
+		if ( old ) {
+			old.remove();
+		}
+		var box = document.createElement( 'button' );
+		var title = document.createElement( 'strong' );
+		var body = document.createElement( 'span' );
+		box.type = 'button';
+		box.className = 'ddn-app-notice';
+		title.textContent = note.title;
+		body.textContent = note.body || '';
+		box.appendChild( title );
+		box.appendChild( body );
+		box.addEventListener( 'click', function () {
+			box.remove();
+			openNews( note.data && note.data.url );
+		} );
+		document.body.appendChild( box );
+		window.setTimeout( function () { box.remove(); }, 8000 );
+	}
+
 	function notifications() {
 		var messaging = plugins.FirebaseMessaging;
 		if ( ! messaging ) {
@@ -22,12 +55,14 @@
 
 		messaging.addListener( 'notificationActionPerformed', function ( event ) {
 			var data = event && event.notification && event.notification.data;
-			var url = data && data.url;
-			// Solo se abren direcciones del propio periódico.
-			if ( url && url.indexOf( cfg.home ) === 0 ) {
-				go( url );
-			}
+			openNews( data && data.url );
 		} );
+
+		if ( window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android' ) {
+			messaging.addListener( 'notificationReceived', function ( event ) {
+				banner( event && event.notification );
+			} );
+		}
 
 		if ( window.sessionStorage.getItem( 'ddnPush' ) ) {
 			return;

@@ -14,7 +14,7 @@ a{display:inline-block;margin-top:1rem;padding:.8rem 1.4rem;background:#bf0202;c
 <div>
 	<h1>Diario del Norte</h1>
 	<p>No hay conexión a internet. Revisa tu red e inténtalo de nuevo.</p>
-	<a href="https://diariodelnorte.net">Reintentar</a>
+	<a onclick="if (history.length > 1) { history.back(); return false; }" href="https://diariodelnorte.net">Reintentar</a>
 </div>
 </body>
 </html>

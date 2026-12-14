@@ -5,6 +5,27 @@ Versionado conjunto: el tema y `ddn-suite` comparten número de versión.
 
 ## [Sin publicar]
 
+## [0.1.72] — 2026-12-14
+
+### Añadido
+- **Aviso dentro de la app cuando llega una noticia con ella abierta**
+  (Android no muestra ahí la notificación). Al tocarlo se abre la nota.
+- **Ícono de la app, pantallas de arranque e ícono de las notificaciones**
+  a partir del logo del periódico.
+
+### Corregido
+- En la app, la barra inferior tapaba el reproductor de radio.
+- En iPhone el contenido quedaba debajo de la hora y la batería, y el
+  nombre de la app salía como «App».
+- «Reintentar» en la pantalla sin conexión vuelve a la página que falló,
+  no a la portada.
+
+### App (`app/`)
+- Gradle 9.1, necesario con el Java que trae el Android Studio actual.
+- Para compilar hacen falta los archivos de Firebase, que no van al
+  repositorio: `android/app/google-services.json` y
+  `ios/App/App/GoogleService-Info.plist`.
+
 ## [0.1.71] — 2026-12-13
 
 ### Añadido

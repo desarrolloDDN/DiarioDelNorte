@@ -26,5 +26,8 @@
         }
       }
     }
+  },
+  "ios": {
+    "contentInset": "always"
   }
 }
