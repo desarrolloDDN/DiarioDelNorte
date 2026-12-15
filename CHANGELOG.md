@@ -5,6 +5,24 @@ Versionado conjunto: el tema y `ddn-suite` comparten número de versión.
 
 ## [Sin publicar]
 
+## [0.1.77] — 2026-12-15
+
+### Cambiado
+- Radio: al cambiar de página o de noticia la emisora que sonaba se reanuda
+  sola. Si el navegador lo bloquea (Safari), se reanuda con el primer toque en
+  cualquier parte de la página; cerrar el reproductor o pausarlo desde el
+  sistema ya no hace que vuelva a sonar en la página siguiente.
+- Edición impresa, «Leer en línea»: la portada aparece al instante como
+  primera página mientras llega el PDF (con el % de avance), pdf.js se
+  precarga cuando el navegador está libre, el PDF se pide por trozos de 256 KB
+  sin la descarga completa en paralelo y solo se pide la página que se ve
+  antes de adelantar las siguientes.
+- Barra roja de avance al tocar un enlace o una pestaña de la app: la página
+  nueva tarda lo que tarda el servidor y ahora se ve que el toque se registró.
+- Tras publicar o editar una nota o edición, el sitio pide por sí mismo la
+  portada, la nota y su sección (45 s después) para que la primera persona en
+  entrar no espere a que WordPress arme la página.
+
 ## [0.1.76] — 2026-12-15
 
 ### Corregido

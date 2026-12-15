@@ -40,6 +40,7 @@ use DiarioDelNorte\Suite\Push\AppBridge;
 use DiarioDelNorte\Suite\Push\AppStatsController;
 use DiarioDelNorte\Suite\Push\AppStatsRepository;
 use DiarioDelNorte\Suite\Push\AutoSender;
+use DiarioDelNorte\Suite\Cache\Warmer;
 use DiarioDelNorte\Suite\Push\FcmClient;
 use DiarioDelNorte\Suite\Push\Install\CapabilityInstaller as PushCapabilityInstaller;
 use DiarioDelNorte\Suite\Push\Sender;
@@ -100,6 +101,7 @@ final class Plugin {
 		$push_client = new FcmClient();
 		$push_sender = new Sender( $push_client );
 		( new AutoSender( $push_sender ) )->register();
+		( new Warmer() )->register();
 
 		$activity_repo = new ActivityRepository();
 		( new ActivityRecorder( $activity_repo ) )->register();

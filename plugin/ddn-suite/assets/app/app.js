@@ -17,6 +17,8 @@
 	var plugins = ( window.Capacitor && window.Capacitor.Plugins ) || {};
 
 	function go( url ) {
+		// Mismo aviso de «cargando» que el tema pone al tocar un enlace.
+		document.documentElement.classList.add( 'is-navigating' );
 		window.location.href = url;
 	}
 

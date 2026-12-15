@@ -14,6 +14,28 @@
 @use "contact";
 @use "footer";
 
+// Barra de avance al cambiar de página (ver initNavFeedback en app.js).
+html.is-navigating::before {
+  content: "";
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--red);
+  transform-origin: left;
+  animation: ddn-nav-progress 8s cubic-bezier(0.1, 0.6, 0.2, 1) forwards;
+  z-index: 100002;
+  pointer-events: none;
+}
+@keyframes ddn-nav-progress {
+  from { transform: scaleX(0.05); }
+  to { transform: scaleX(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.is-navigating::before { animation: none; transform: scaleX(0.6); }
+}
+
 // Estilos de bloques de WordPress usados en páginas.
 .alignwide { max-width: min(var(--maxw-site), 92vw); margin-inline: auto; }
 .alignfull { max-width: 100vw; margin-inline: calc(50% - 50vw); }

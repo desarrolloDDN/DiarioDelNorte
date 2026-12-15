@@ -32,6 +32,7 @@ require $root . 'AccountController.php';
 require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Analytics/Support/DateRange.php';
 require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Media/Support/ConversionRule.php';
 require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Analytics/Support/HitPayload.php';
+require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Cache/Support/WarmUrls.php';
 foreach ( array( 'ServiceAccount', 'Jwt', 'PushMessage', 'AutoRule', 'AppPing' ) as $class ) {
 	require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Push/Support/' . $class . '.php';
 }
@@ -54,6 +55,11 @@ if ( ! function_exists( 'wp_delete_file' ) ) {
 		if ( file_exists( $file ) ) {
 			unlink( $file );
 		}
+	}
+}
+if ( ! function_exists( 'wp_parse_url' ) ) {
+	function wp_parse_url( string $url, int $component = -1 ) { // phpcs:ignore
+		return parse_url( $url, $component ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
 	}
 }
 require $root . 'Admin/XlsxWriter.php';

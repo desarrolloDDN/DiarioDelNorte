@@ -203,19 +203,70 @@ function initEditionReader() {
   let ratio = 1.29; // ancho/alto de página (tabloide ≈ 0.65, se recalcula)
   let renderT;
 
+  // La portada de la edición ya está en la página (es la página 1): se
+  // muestra al instante mientras llega el PDF, en vez de una caja vacía.
+  const coverImg = document.querySelector('.edition__cover img');
+  function coverClone() {
+    if (!coverImg) return null;
+    const img = document.createElement('img');
+    img.className = 'edition__reader-cover';
+    img.src = coverImg.currentSrc || coverImg.src;
+    img.alt = '';
+    return img;
+  }
+
   function setStatus(html) {
     pagesEl.innerHTML = '<p class="edition__reader-status">' + html + '</p>';
+    const cover = coverClone();
+    if (cover) pagesEl.appendChild(cover);
+  }
+
+  // Carga pdf.js y abre el documento. Se puede adelantar (conexión rápida,
+  // o al acercar el dedo / el puntero al botón) para que «Leer en línea»
+  // encuentre casi todo listo. Trozos de 256 KB: el servidor tarda ~0,5 s en
+  // responder cada petición y con los 64 KB de pdf.js por defecto eran
+  // decenas de viajes para abrir la primera página.
+  let preparing = null;
+  function prepare() {
+    if (!preparing) {
+      preparing = (async () => {
+        if (!window.pdfjsLib) await loadScriptOnce(t.lib);
+        const pdfjsLib = window.pdfjsLib;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = t.worker;
+        const task = pdfjsLib.getDocument({
+          url: t.pdf,
+          rangeChunkSize: 262144,
+          disableAutoFetch: true,
+          // Sin «streaming», pdf.js corta la descarga completa apenas el
+          // servidor confirma que acepta rangos; con streaming seguía bajando
+          // los 7 MB enteros en paralelo y retrasaba la primera página.
+          disableStream: true,
+        });
+        task.onProgress = (p) => {
+          if (!p.total || doc) return;
+          const status = pagesEl.querySelector('.edition__reader-status');
+          if (status) {
+            status.textContent =
+              (t.i18nLoading || 'Cargando…') + ' ' + Math.min(99, Math.round((p.loaded / p.total) * 100)) + ' %';
+          }
+        };
+        const loaded = await task.promise;
+        const first = (await loaded.getPage(1)).getViewport({ scale: 1 });
+        return { loaded, ratio: first.width / first.height };
+      })();
+      preparing.catch(() => {
+        preparing = null; // se podrá reintentar al pulsar de nuevo
+      });
+    }
+    return preparing;
   }
 
   async function start() {
     setStatus(t.i18nLoading || 'Cargando…');
     try {
-      if (!window.pdfjsLib) await loadScriptOnce(t.lib);
-      const pdfjsLib = window.pdfjsLib;
-      pdfjsLib.GlobalWorkerOptions.workerSrc = t.worker;
-      doc = await pdfjsLib.getDocument(t.pdf).promise;
-      const first = (await doc.getPage(1)).getViewport({ scale: 1 });
-      ratio = first.width / first.height;
+      const ready = await prepare();
+      doc = ready.loaded;
+      ratio = ready.ratio;
       build();
     } catch (e) {
       setStatus(
@@ -224,6 +275,26 @@ function initEditionReader() {
       );
     }
   }
+
+  // Calentamiento: el script y el worker (cacheables una semana) se bajan
+  // cuando el navegador está libre; el documento, solo con conexión rápida o
+  // cuando la persona se acerca al botón.
+  const conn = navigator.connection || {};
+  const fast = !conn.saveData && (!conn.effectiveType || conn.effectiveType === '4g');
+  const warm = () => {
+    [t.lib, t.worker].forEach((href) => {
+      const l = document.createElement('link');
+      l.rel = 'prefetch';
+      l.as = 'script';
+      l.href = href;
+      document.head.appendChild(l);
+    });
+    if (fast) prepare().catch(() => {});
+  };
+  (window.requestIdleCallback || ((fn) => window.setTimeout(fn, 1500)))(warm);
+  ['pointerenter', 'touchstart'].forEach((ev) =>
+    btn.addEventListener(ev, () => prepare().catch(() => {}), { once: true, passive: true })
+  );
 
   // Alto aproximado de una página sin renderizar, para que la barra de
   // desplazamiento sea proporcional y el scroll no salte.
@@ -252,23 +323,42 @@ function initEditionReader() {
   function build() {
     pagesEl.innerHTML = '';
 
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) renderPage(entry.target);
-        });
-      },
-      { root: pagesEl, rootMargin: '900px 0px' }
-    );
+    // Primero solo se pide la página que se ve: con una conexión lenta,
+    // pedir también la 2 retrasaba la primera. Cuando la 1 ya está pintada
+    // se amplía el margen para ir adelantando las siguientes.
+    const makeObserver = (margin) =>
+      new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) renderPage(entry.target);
+          });
+        },
+        { root: pagesEl, rootMargin: margin + 'px 0px' }
+      );
+    let io = makeObserver(0);
+    const holders = [];
 
     for (let n = 1; n <= doc.numPages; n++) {
       const holder = document.createElement('div');
       holder.className = 'edition__reader-page';
       holder.dataset.page = String(n);
       holder.style.height = placeholderHeight() + 'px';
+      if (n === 1) {
+        const cover = coverClone();
+        if (cover) {
+          holder.appendChild(cover);
+          holder.style.height = 'auto';
+        }
+      }
       pagesEl.appendChild(holder);
+      holders.push(holder);
       io.observe(holder);
     }
+    reader._widen = () => {
+      io.disconnect();
+      io = makeObserver(900);
+      holders.forEach((h) => io.observe(h));
+    };
 
     let pruneT;
     pagesEl.addEventListener(
@@ -297,6 +387,7 @@ function initEditionReader() {
 
   function unrender(holder) {
     if (!holder.dataset.rendered) return;
+    holder._job = null;
     holder.innerHTML = '';
     delete holder.dataset.rendered;
     holder.style.height = placeholderHeight() + 'px';
@@ -314,13 +405,21 @@ function initEditionReader() {
     canvas.height = Math.floor(viewport.height);
     canvas.style.width = cssWidth + 'px';
     canvas.style.height = 'auto';
-    holder.innerHTML = '';
-    holder.style.height = 'auto';
-    holder.appendChild(canvas);
+    holder._job = canvas;
     try {
       await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      // Si mientras tanto se cambió el zoom o se descartó la página, este
+      // resultado ya no sirve.
+      if (holder._job !== canvas) return;
+      holder.innerHTML = '';
+      holder.style.height = 'auto';
+      holder.appendChild(canvas);
+      if (reader._widen && !reader._widened) {
+        reader._widened = true;
+        reader._widen();
+      }
     } catch (e) {
-      delete holder.dataset.rendered;
+      if (holder._job === canvas) delete holder.dataset.rendered;
     }
   }
 
@@ -412,7 +511,34 @@ function initBarPanels(barSelector, pairs) {
   });
 }
 
+// Aviso inmediato al tocar un enlace: una barra roja fina arriba de la
+// pantalla. La página nueva tarda lo que tarda el servidor en responder y,
+// sin aviso, parece que el toque no hizo nada (sobre todo en la app).
+function initNavFeedback() {
+  const root = document.documentElement;
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    let url;
+    try {
+      url = new URL(a.href, window.location.href);
+    } catch (err) {
+      return;
+    }
+    if (url.origin !== window.location.origin || !/^https?:$/.test(url.protocol)) return;
+    if (url.pathname === window.location.pathname && url.search === window.location.search) return; // ancla o misma página
+    // El aviso solo se ve si la navegación de verdad empieza.
+    window.setTimeout(() => {
+      if (!e.defaultPrevented) root.classList.add('is-navigating');
+    }, 0);
+  });
+  // Al volver con «atrás» la página puede salir de la caché con el aviso puesto.
+  window.addEventListener('pageshow', () => root.classList.remove('is-navigating'));
+}
+
 function boot() {
+  initNavFeedback();
   initSubmenu();
   initBarPanels('.topbar', [
     ['[data-drawer-toggle]', 'topbar-drawer'],

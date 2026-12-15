@@ -121,9 +121,11 @@
 					}
 				} );
 				navigator.mediaSession.setActionHandler( 'pause', function () {
+					store( KEY.paused, 'true' );
 					audio.pause();
 				} );
 				navigator.mediaSession.setActionHandler( 'stop', function () {
+					store( KEY.paused, 'true' );
 					audio.pause();
 				} );
 			} catch ( e ) {}
@@ -331,6 +333,7 @@
 					} else {
 						station.classList.add( 'is-blocked' );
 						setState( station, T.resume || 'Pulsa para reanudar' );
+						resumeOnTouch( station );
 					}
 				} );
 			};
@@ -340,6 +343,30 @@
 			} else {
 				go();
 			}
+		}
+
+		// Safari y otros navegadores no dejan sonar sin un gesto del usuario:
+		// al primer toque, clic o tecla en la página se reanuda la emisora que
+		// venía sonando (una sola vez; si el usuario la pausó, no se reanuda).
+		var touchArmed = false;
+		function resumeOnTouch( station ) {
+			if ( touchArmed ) {
+				return;
+			}
+			touchArmed = true;
+			var events = [ 'pointerdown', 'touchend', 'keydown', 'click' ];
+			var fire = function () {
+				events.forEach( function ( name ) {
+					document.removeEventListener( name, fire, true );
+				} );
+				touchArmed = false;
+				if ( read( KEY.paused ) !== 'true' && audio.paused && current === station ) {
+					play( station, false );
+				}
+			};
+			events.forEach( function ( name ) {
+				document.addEventListener( name, fire, true );
+			} );
 		}
 
 		function toggle( station ) {
@@ -452,6 +479,7 @@
 		if ( closeBtn ) {
 			closeBtn.addEventListener( 'click', function ( e ) {
 				e.stopPropagation();
+				store( KEY.paused, 'true' );
 				audio.pause();
 				stopBeats();
 				stopPoll();
@@ -493,6 +521,12 @@
 		}
 
 		root.hidden = false;
+
+		window.addEventListener( 'pageshow', function ( e ) {
+			if ( e.persisted && current && audio.paused && read( KEY.paused ) === 'false' && read( KEY.stream ) === current.getAttribute( 'data-stream' ) ) {
+				play( current, false );
+			}
+		} );
 	}
 
 	if ( document.readyState === 'loading' ) {
