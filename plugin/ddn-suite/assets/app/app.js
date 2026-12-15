@@ -7,6 +7,13 @@
 	}
 	document.documentElement.classList.add( 'ddn-app' );
 
+	// La página ocupa toda la pantalla (también bajo el borde del Duo o la
+	// barra de estado); app.css reparte los márgenes seguros por dentro.
+	var viewport = document.querySelector( 'meta[name="viewport"]' );
+	if ( viewport && viewport.content.indexOf( 'viewport-fit' ) === -1 ) {
+		viewport.content += ', viewport-fit=cover';
+	}
+
 	var plugins = ( window.Capacitor && window.Capacitor.Plugins ) || {};
 
 	function go( url ) {

@@ -5,6 +5,14 @@ Versionado conjunto: el tema y `ddn-suite` comparten número de versión.
 
 ## [Sin publicar]
 
+## [0.1.76] — 2026-12-15
+
+### Corregido
+- App en el iPhone Duo extendido: la barra roja y los fondos llegan hasta los
+  bordes de la pantalla y el contenido respeta las zonas del sistema (antes
+  quedaba una franja en blanco a la derecha y los menús se veían cortados).
+  En iOS el ajuste de márgenes pasa a hacerlo la página (`viewport-fit=cover`).
+
 ## [0.1.75] — 2026-12-14
 
 ### Cambiado
