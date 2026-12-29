@@ -33,6 +33,7 @@ final class CampaignsPage {
 	public const ACTION          = 'ddn_suite_save_placement';
 	public const ACTION_TOGGLE   = 'ddn_suite_toggle_placement';
 	public const ACTION_EVIDENCE = 'ddn_suite_evidence_placement';
+	public const ACTION_COPY     = 'ddn_suite_duplicate_placement';
 	public const ACTION_ADBLOCK  = 'ddn_suite_adblock_wall';
 	private const NONCE          = 'ddn_suite_placement';
 
@@ -48,6 +49,7 @@ final class CampaignsPage {
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'handle_save' ) );
 		add_action( 'admin_post_' . self::ACTION_TOGGLE, array( $this, 'handle_toggle' ) );
 		add_action( 'admin_post_' . self::ACTION_EVIDENCE, array( $this, 'handle_evidence' ) );
+		add_action( 'admin_post_' . self::ACTION_COPY, array( $this, 'handle_duplicate' ) );
 		add_action( 'admin_post_' . self::ACTION_ADBLOCK, array( $this, 'handle_adblock' ) );
 	}
 
@@ -86,6 +88,20 @@ final class CampaignsPage {
 		}
 
 		$this->redirect();
+	}
+
+	public function handle_duplicate(): void {
+		check_admin_referer( self::NONCE );
+		$this->guard();
+
+		$id   = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
+		$copy = $id > 0 ? $this->campaigns->duplicate( $id ) : 0;
+		if ( $copy < 1 ) {
+			wp_die( esc_html__( 'No se pudo duplicar la campaña.', 'ddn-suite' ) );
+		}
+
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . '&edit=' . $copy . '&duplicated=1#ddn-form' ) );
+		exit;
 	}
 
 	public function handle_evidence(): void {
@@ -153,6 +169,7 @@ final class CampaignsPage {
 		$tab     = ( isset( $_GET['tab'] ) && 'historial' === $_GET['tab'] ) ? 'historial' : 'campanas';
 		$editing = isset( $_GET['edit'] ) ? $this->campaigns->find( (int) $_GET['edit'] ) : null;
 		$updated = isset( $_GET['updated'] );
+		$copied  = isset( $_GET['duplicated'] );
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$now    = time();
@@ -175,6 +192,10 @@ final class CampaignsPage {
 
 			<?php if ( $updated ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Guardado.', 'ddn-suite' ); ?></p></div>
+			<?php endif; ?>
+
+			<?php if ( $copied ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Copia creada en pausa. Ajústala en el formulario de abajo, marca «Activa» y guarda para publicarla. Mientras esté en pausa aparece en «Historial».', 'ddn-suite' ); ?></p></div>
 			<?php endif; ?>
 
 			<nav class="ddn-tabs">
@@ -228,6 +249,7 @@ final class CampaignsPage {
 							<td class="ddn-actions">
 								<a class="button button-small" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&edit=' . $c->id . '#ddn-form' ) ); ?>"><?php esc_html_e( 'Editar', 'ddn-suite' ); ?></a>
 								<?php $this->toggle_button( $c ); ?>
+								<?php $this->duplicate_button( $c ); ?>
 								<a class="button button-small" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&evidence=' . $c->id ) ); ?>"><?php esc_html_e( 'Subir evidencia', 'ddn-suite' ); ?></a>
 								<a class="button button-small" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&report=' . $c->id ) ); ?>"><?php esc_html_e( 'Generar informe', 'ddn-suite' ); ?></a>
 								<?php $this->delete_button( $c ); ?>
@@ -500,6 +522,17 @@ final class CampaignsPage {
 			<?php else : ?>
 				<button type="submit" name="active" value="1" class="button button-small"><?php esc_html_e( 'Activar', 'ddn-suite' ); ?></button>
 			<?php endif; ?>
+		</form>
+		<?php
+	}
+
+	private function duplicate_button( Campaign $c ): void {
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddn-inline">
+			<?php wp_nonce_field( self::NONCE ); ?>
+			<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION_COPY ); ?>">
+			<input type="hidden" name="id" value="<?php echo (int) $c->id; ?>">
+			<button type="submit" class="button button-small"><?php esc_html_e( 'Duplicar', 'ddn-suite' ); ?></button>
 		</form>
 		<?php
 	}

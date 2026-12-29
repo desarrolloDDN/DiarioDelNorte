@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DiarioDelNorte\Suite\Ads;
 
+use DiarioDelNorte\Suite\Ads\Support\CampaignCopy;
 use DiarioDelNorte\Suite\Support\Db;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -94,6 +95,24 @@ final class CampaignRepository {
 		$fields['created_at']   = current_time( 'mysql', true );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->insert( $table, $fields );
+
+		return (int) $wpdb->insert_id;
+	}
+
+	/** @return int Id de la copia, o 0 si no se pudo crear. */
+	public function duplicate( int $id ): int {
+		global $wpdb;
+		$table = Db::table( Db::CAMPAIGNS );
+		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $id ), ARRAY_A );
+		if ( ! $row ) {
+			return 0;
+		}
+
+		$copy = CampaignCopy::row( $row, ' ' . __( '(copia)', 'ddn-suite' ), time(), current_time( 'mysql', true ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( false === $wpdb->insert( $table, $copy ) ) {
+			return 0;
+		}
 
 		return (int) $wpdb->insert_id;
 	}

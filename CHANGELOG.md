@@ -5,6 +5,13 @@ Versionado conjunto: el tema y `ddn-suite` comparten número de versión.
 
 ## [Sin publicar]
 
+## [0.1.78] — 2026-12-29
+
+### Añadido
+- Campañas publicitarias: botón «Duplicar». Crea una copia con la misma
+  configuración, en pausa y sin estadísticas ni evidencia, y la abre para
+  editarla.
+
 ## [0.1.77] — 2026-12-15
 
 ### Cambiado

@@ -33,6 +33,7 @@ require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Analytics/Support/DateRan
 require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Media/Support/ConversionRule.php';
 require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Analytics/Support/HitPayload.php';
 require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Cache/Support/WarmUrls.php';
+require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Ads/Support/CampaignCopy.php';
 foreach ( array( 'ServiceAccount', 'Jwt', 'PushMessage', 'AutoRule', 'AppPing' ) as $class ) {
 	require dirname( __DIR__, 2 ) . '/plugin/ddn-suite/inc/Push/Support/' . $class . '.php';
 }
